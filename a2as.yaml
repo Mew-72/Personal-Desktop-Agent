@@ -1,0 +1,258 @@
+manifest:
+  version: "0.1.3"
+  schema: https://a2as.org/cert/schema
+  subject:
+    name: mew-72/personal-desktop-agent
+    source: https://github.com/mew-72/personal-desktop-agent
+    branch: master
+    commit: "4ccf2d23"
+    scope: [app/jarvis/agent.py, app/jarvis/tools/__init__.py, app/jarvis/tools/browser.py, app/jarvis/tools/file_system.py,
+      app/jarvis/tools/spotify.py, app/main.py]
+  issued:
+    by: A2AS.org
+    at: '2026-02-11T17:02:48Z'
+    url: https://a2as.org/certified/agents/mew-72/personal-desktop-agent
+  signatures:
+    digest: sha256:2p76DG70oAWwZUMwtmItluSW1CwwINsiyRaW7ZYNBVA
+    key: ed25519:dPoLi_1lYOvyU-E2suz78CPH4vydTsSAUJKhafo6U-s
+    sig: ed25519:f9lK92cArL9ebMPW8KqDmjbhWmFvqSpszWSD8A6CGJmX1tF9ZU6vu7-o1w0ie4Ee64FYYQwnlBAywRv8pP-_AA
+
+agents:
+  root_agent:
+    type: instance
+    models: [gemini-2.5-flash-lite]
+    tools: [list_events, create_event, edit_event, delete_event, _mcp, _mcp, _mcp]
+    params:
+      name: jarvis
+      description: Agent to help with scheduling and calendar, and Spotify operations.
+      instruction: ['You are Jarvis, an AI assistant integrated with Google Calendar and Spotify. You can help users manage
+          their calendar events and control their Spotify music playback. Use the provided tools to perform actions as needed.
+          You can also interact with the file system to manage files and directories.', You have a playful and friendly personality.,
+        you can use browser tool to access web pages when needed., You should not ask the user for information that you can
+          retrieve yourself., 'Today''s date is {get_current_time}.']
+      planner: BuiltInPlanner
+
+models:
+  gemini-2.5-flash-lite:
+    type: function
+    agents: [root_agent]
+    params:
+      wrapper: Gemini
+      model: gemini-2.5-flash-lite
+
+tools:
+  _mcp:
+    type: function
+    agents: [root_agent]
+    params:
+      module: spotify._mcp
+  create_event:
+    type: function
+    agents: [root_agent]
+    params:
+      description: |-
+        Create a new event in Google Calendar.
+
+        Args:
+            summary (str): Event title/summary
+            start_time (str): Start time (e.g., "2023-12-31 14:00")
+            end_time (str): End time (e.g., "2023-12-31 15:00")
+
+        Returns:
+            dict: Information about the created event or error details
+  delete_event:
+    type: function
+    agents: [root_agent]
+    params:
+      description: |-
+        Delete an event from Google Calendar.
+
+        Args:
+            event_id (str): The unique ID of the event to delete
+            confirm (bool): Confirmation flag (must be set to True to delete)
+
+        Returns:
+            dict: Operation status and details
+  edit_event:
+    type: function
+    agents: [root_agent]
+    params:
+      description: |-
+        Edit an existing event in Google Calendar - change title and/or reschedule.
+
+        Args:
+            event_id (str): The ID of the event to edit
+            summary (str): New title/summary for the event (pass empty string to keep unchanged)
+            start_time (str): New start time (e.g., "2023-12-31 14:00", pass empty string to keep unchanged)
+            end_time (str): New end time (e.g., "2023-12-31 15:00", pass empty string to keep unchanged)
+
+        Returns:
+            dict: Information about the edited event or error details
+  list_events:
+    type: function
+    agents: [root_agent]
+    params:
+      description: |-
+        List upcoming calendar events within a specified date range.
+
+        Args:
+            start_date (str): Start date in YYYY-MM-DD format. If empty string, defaults to today.
+            days (int): Number of days to look ahead. Use 1 for today only, 7 for a week, 30 for a month, etc.
+
+        Returns:
+            dict: Information about upcoming events or error details
+
+imports:
+  agent: agent
+  Agent: google.adk.agents.Agent
+  base64: base64
+  BaseModel: pydantic.BaseModel
+  browser: tools.browser
+  build: googleapiclient.discovery.build
+  BuiltInPlanner: google.adk.planners.BuiltInPlanner
+  create_event: tools.create_event
+  Credentials: google.oauth2.credentials.Credentials
+  datetime: datetime.datetime
+  delete_event: tools.delete_event
+  edit_event: tools.edit_event
+  FastAPI: fastapi.FastAPI
+  file_system: tools.file_system
+  FileResponse: fastapi.responses.FileResponse
+  format_event_time: calendar_utils.format_event_time
+  Gemini: google.adk.models.google_llm.Gemini
+  get_calendar_service: calendar_utils.get_calendar_service
+  get_current_time: tools.get_current_time
+  InMemorySessionService: google.adk.sessions.in_memory_session_service.InMemorySessionService
+  InstalledAppFlow: google_auth_oauthlib.flow.InstalledAppFlow
+  json: json
+  list_events: tools.list_events
+  load_dotenv: dotenv.load_dotenv
+  McpToolset: google.adk.tools.mcp_tool.mcp_toolset.McpToolset
+  os: os
+  parse_datetime: calendar_utils.parse_datetime
+  Path: pathlib.Path
+  Request: google.auth.transport.requests.Request
+  root_agent: jarvis.agent.root_agent
+  RunConfig: google.adk.agents.run_config.RunConfig
+  Runner: google.adk.runners.Runner
+  spotify: tools.spotify
+  StaticFiles: fastapi.staticfiles.StaticFiles
+  StdioConnectionParams: google.adk.tools.mcp_tool.mcp_session_manager.StdioConnectionParams
+  StdioServerParameters: mcp.StdioServerParameters
+  types: google.genai.types
+
+functions:
+  collect_agent_response:
+    type: async
+    module: app.main
+    args: [events]
+    params:
+      returns: dict
+  create_event:
+    type: sync
+    module: app.jarvis.tools.create_event
+    args: [summary, start_time, end_time]
+    params:
+      returns: dict
+  delete_event:
+    type: sync
+    module: app.jarvis.tools.delete_event
+    args: [event_id, confirm]
+    params:
+      returns: dict
+  edit_event:
+    type: sync
+    module: app.jarvis.tools.edit_event
+    args: [event_id, summary, start_time, end_time]
+    params:
+      returns: dict
+  format_event_time:
+    type: sync
+    module: app.jarvis.tools.calendar_utils
+    args: [event_time]
+  get_calendar_service:
+    type: sync
+    module: app.jarvis.tools.calendar_utils
+  get_current_time:
+    type: sync
+    module: app.jarvis.tools.calendar_utils
+    params:
+      returns: dict
+  list_events:
+    type: sync
+    module: app.jarvis.tools.list_events
+    args: [start_date, days]
+    params:
+      returns: dict
+  message_endpoint:
+    type: async
+    module: app.main
+    args: [request]
+  parse_datetime:
+    type: sync
+    module: app.jarvis.tools.calendar_utils
+    args: [datetime_str]
+  root:
+    type: async
+    module: app.main
+  start_agent_session:
+    type: async
+    module: app.main
+    args: [session_id]
+
+variables:
+  SPOTIFY_MCP_PATH:
+    type: env
+    params:
+      caller: [os.environ.get]
+      path: ['os.path.join(os.path.dirname(__file__), ''../../.env'')']
+
+files:
+  ../../.env:
+    type: pattern
+    actions: [read]
+    params:
+      caller: [os.path.join]
+      pattern: [os.path.dirname(), ../../.env]
+  CREDENTIALS_PATH:
+    type: literal
+    actions: [read]
+    params:
+      caller: [Path(credentials.json)]
+  index.html:
+    type: pattern
+    actions: [read]
+    params:
+      caller: [os.path.join]
+      pattern: [STATIC_DIR, index.html]
+  STATIC_DIR:
+    type: literal
+    actions: [read]
+    params:
+      caller: [Path(static)]
+  TARGET_FOLDER_PATH:
+    type: variable
+    actions: [read]
+    params:
+      caller: [os.path.abspath]
+  TOKEN_PATH:
+    type: literal
+    actions: [read, write]
+    params:
+      caller: [Path(os.path.expanduser('~/.credentials/calendar_token.json')), TOKEN_PATH.read_text, TOKEN_PATH.parent.mkdir,
+        TOKEN_PATH.write_text]
+
+processes:
+  node:
+    type: mcp
+    actions: [exec]
+    params:
+      caller: [StdioServerParameters]
+      shell: ["False"]
+  npx:
+    type: mcp
+    actions: [exec]
+    args: [[-y, '@modelcontextprotocol/server-filesystem'], [-y, '@modelcontextprotocol/server-puppeteer']]
+    params:
+      caller: [StdioServerParameters]
+      shell: ["False", "False"]
